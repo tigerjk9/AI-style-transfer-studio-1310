@@ -42,9 +42,39 @@
             background: transparent;
             cursor: pointer;
             width: 100%;
+            height: 44px; /* 손가락으로 잡기 쉬운 높이 */
         }
         input[type=range]:focus {
             outline: none;
+        }
+        input[type=range]:focus-visible::-webkit-slider-thumb {
+            box-shadow: 0 0 0 3px #2c2a29, 0 0 0 6px #e3d9c6;
+        }
+        input[type=range]:focus-visible::-moz-range-thumb {
+            box-shadow: 0 0 0 3px #2c2a29, 0 0 0 6px #e3d9c6;
+        }
+
+        /* 키보드 포커스 표시 */
+        a:focus-visible, button:focus-visible, input[type=checkbox]:focus-visible, [tabindex="-1"]:focus-visible {
+            outline: 3px solid #e3d9c6;
+            outline-offset: 2px;
+        }
+        h2[tabindex="-1"]:focus { outline: none; }
+        /* 결과 카드 그림 칸은 overflow-hidden이라 테두리를 안쪽에 그림 */
+        [data-focus][tabindex="-1"]:focus-visible { outline-offset: -5px; }
+        .view-button { position: relative; }
+        .view-button:focus-visible { outline: none; }
+        .view-button:focus-visible::after {
+            /* 밝은 그림 위에서도 보이도록 어두운 테두리 사이에 밝은 테두리 */
+            content: ''; position: absolute; inset: 0;
+            box-shadow: inset 0 0 0 3px #1c1b1a, inset 0 0 0 6px #e3d9c6, inset 0 0 0 9px #1c1b1a;
+        }
+        .hidden-file-input:focus-visible + label {
+            outline: 3px solid #e3d9c6;
+            outline-offset: 3px;
+        }
+        @media (prefers-reduced-motion: reduce) {
+            *, *::before, *::after { transition: none !important; animation-duration: 1.5s !important; }
         }
         input[type=range]::-webkit-slider-runnable-track {
             background: #4a5568; /* gray-700 */
@@ -77,9 +107,9 @@
 </head>
 <body class="bg-[#2c2a29] min-h-screen text-[#e3d9c6] p-4 sm:p-8 flex flex-col items-center">
 
-    <div class="w-full max-w-5xl mx-auto">
+    <div id="page" class="w-full max-w-5xl mx-auto">
         <header class="text-center my-8">
-             <h1 class="text-5xl sm:text-6xl font-myeongjo font-bold">AI 그림체 변신 스튜디오</h1>
+             <h1 class="text-4xl sm:text-6xl font-myeongjo font-bold break-keep">AI 그림체 변신 스튜디오</h1>
              <p class="text-gray-400 mt-4 text-lg">내 사진이 멋진 캐릭터로 변신!</p>
         </header>
  
@@ -90,46 +120,48 @@
                     <div id="image-placeholder">
                         <svg xmlns="http://www.w3.org/2000/svg" class="h-12 w-12 text-gray-400 mx-auto" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1"><path stroke-linecap="round" stroke-linejoin="round" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"></path><path stroke-linecap="round" stroke-linejoin="round" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z"></path></svg>
                         <h2 class="text-xl font-semibold mt-4 text-gray-300">캐릭터로 만들 얼굴 사진을 올려주세요</h2>
-                        <p class="text-gray-500 mt-2">얼굴이 잘 보이는 선명한 사진일수록 결과가 좋아요.</p>
+                        <p class="text-gray-400 mt-2">얼굴이 잘 보이는 선명한 사진일수록 결과가 좋아요.</p>
                     </div>
                     <div id="image-preview-container" class="hidden">
                         <img id="image-preview" src="" alt="업로드된 원본" class="max-w-full max-h-80 mx-auto rounded-md object-contain">
                     </div>
+                    <p id="photo-notice" class="hidden mt-4 mx-auto max-w-md text-sm text-[#e3d9c6] bg-[#8a6e50]/20 border border-[#8a6e50]/60 rounded-md px-3 py-2 break-keep"></p>
 
-                    <label for="image-upload" id="upload-label" class="mt-6 inline-block bg-[#e3d9c6] text-[#2c2a29] font-semibold py-2 px-6 rounded-md shadow-md hover:bg-white/80 transition-colors cursor-pointer">
+                    <input id="image-upload" type="file" accept="image/*" class="hidden-file-input">
+                    <label for="image-upload" id="upload-label" class="mt-6 inline-flex items-center min-h-[44px] bg-[#e3d9c6] text-[#2c2a29] font-semibold py-2 px-6 rounded-md shadow-md hover:bg-white/80 transition-colors cursor-pointer">
                         사진 선택하기
                     </label>
-                    <input id="image-upload" type="file" accept="image/*" class="hidden-file-input">
                 </div>
- 
+
                 <div class="w-full max-w-2xl mx-auto mt-8">
                     <label for="api-key" class="block text-md font-semibold text-gray-400">Google Gemini API Key</label>
-                    <input type="password" id="api-key" class="mt-2 block w-full px-3 py-2 bg-black/20 border border-gray-700 rounded-md shadow-sm placeholder-gray-500 focus:outline-none focus:ring-[#e3d9c6] focus:border-[#e3d9c6] sm:text-sm" placeholder="AI-로 시작하는 API 키를 여기에 입력하세요">
-                    <p class="mt-2 text-sm text-gray-500 text-right">
+                    <input type="password" id="api-key" autocomplete="off" spellcheck="false" class="mt-2 block w-full min-h-[44px] px-3 py-2 bg-black/20 border border-gray-600 rounded-md shadow-sm placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-[#e3d9c6] focus:border-[#e3d9c6] sm:text-sm" placeholder="AIza로 시작하는 API 키를 여기에 입력하세요">
+                    <p class="mt-2 text-sm text-gray-400 text-right">
                     API 키가 없으신가요? <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer" class="font-medium text-[#e3d9c6] hover:underline">여기서 발급받으세요.</a>
                     </p>
                 </div>
                 
                 <div id="options-section" class="w-full max-w-2xl mx-auto mt-8 hidden">
                     <div class="bg-black/20 border border-gray-700 rounded-lg p-6">
-                        <h3 class="text-lg font-semibold text-gray-300 mb-4">1. 변신할 그림체 선택 (여러 개 선택 가능)</h3>
-                        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-4 gap-y-3 mb-6" id="style-checkboxes">
+                        <h3 id="style-heading" class="text-lg font-semibold text-gray-300 mb-4">1. 변신할 그림체 선택 (여러 개 선택 가능)</h3>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-4 gap-y-1 mb-6" id="style-checkboxes" role="group" aria-labelledby="style-heading">
                             <!-- Checkboxes will be dynamically inserted here -->
                         </div>
-                
-                        <h3 class="text-lg font-semibold text-gray-300 mb-4">2. 그림체별 생성 개수 조절</h3>
+
+                        <h3 id="count-heading" class="text-lg font-semibold text-gray-300 mb-2">2. 그림체별 생성 개수 조절</h3>
                         <div class="flex items-center gap-4">
-                            <input type="range" id="generation-count-slider" min="1" max="3" value="1" class="w-full">
-                            <span id="generation-count-value" class="font-bold text-lg text-[#e3d9c6] w-8 text-center bg-black/20 py-1 rounded-md">1</span>
+                            <input type="range" id="generation-count-slider" min="1" max="3" value="1" step="1" aria-labelledby="count-heading" aria-valuetext="그림체마다 1장" class="w-full">
+                            <span id="generation-count-value" aria-hidden="true" class="font-bold text-lg text-[#e3d9c6] w-12 shrink-0 text-center bg-black/20 py-1 rounded-md">1장</span>
                         </div>
                     </div>
-                     <p class="text-xs text-gray-500 text-center mt-4 px-2">
+                     <p class="text-xs text-gray-400 text-center mt-4 px-2">
                         <strong>참고:</strong> AI가 사용자의 얼굴 특징을 항상 완벽하게 반영하지는 못할 수 있어요. 최상의 결과를 위해 여러 번 시도해 보세요!
                     </p>
                     <div id="generate-button-container" class="text-center mt-6">
-                        <button id="generate-button" class="bg-[#8a6e50] text-white font-bold py-3 px-12 rounded-lg shadow-lg hover:bg-[#a18666] transition-all duration-300 ease-in-out transform hover:scale-105 disabled:bg-gray-700 disabled:text-gray-500 disabled:shadow-none disabled:transform-none disabled:cursor-not-allowed flex items-center justify-center text-lg mx-auto">
+                        <button id="generate-button" aria-describedby="generate-hint" class="bg-[#8a6e50] text-white font-bold py-3 px-12 min-h-[52px] border border-transparent rounded-lg shadow-lg hover:bg-[#765c41] transition-all duration-300 ease-in-out transform hover:scale-105 disabled:bg-[#3b3836] disabled:text-[#c9c0b2] disabled:border disabled:border-dashed disabled:border-[#6b6158] disabled:shadow-none disabled:transform-none disabled:cursor-not-allowed flex items-center justify-center text-lg mx-auto">
                             그림체 변신 시작!
                         </button>
+                        <p id="generate-hint" class="text-sm text-gray-300 mt-3 min-h-[1.25rem]"></p>
                     </div>
                 </div>
 
@@ -146,12 +178,21 @@
             <!-- Results Section -->
             <div id="results-section" class="hidden">
                 <div class="text-center border-b border-gray-700 pb-8 mb-10">
-                    <h2 class="text-4xl font-myeongjo font-bold">AI 변신 결과</h2>
+                    <h2 id="results-heading" tabindex="-1" class="text-4xl font-myeongjo font-bold">AI 변신 결과</h2>
                     <p class="text-gray-400 mt-2">AI가 그린 나의 새로운 캐릭터!</p>
-                    <p id="progress-status" role="status" aria-live="polite" class="text-sm text-gray-400 mt-3 min-h-[1.25rem]"></p>
-                    <div class="flex justify-center items-center gap-4 mt-6">
-                        <button id="download-all-button" class="bg-green-600/80 text-white font-semibold py-2 px-5 rounded-md shadow-md hover:bg-green-500 transition-colors disabled:bg-gray-800 disabled:text-gray-500 disabled:shadow-none disabled:cursor-not-allowed" disabled>모두 저장하기</button>
-                        <button id="reset-button" class="bg-gray-700/80 text-white font-semibold py-2 px-5 rounded-md shadow-md hover:bg-gray-600 transition-colors">새로 시작하기</button>
+                    <p id="progress-status" role="status" aria-live="polite" class="text-sm text-gray-300 mt-3 min-h-[1.25rem] break-keep"></p>
+                    <div id="halt-notice" role="alert" class="hidden max-w-xl mx-auto mt-4 p-4 text-left text-sm bg-[#8a6e50]/20 border border-[#8a6e50]/60 rounded-lg break-keep">
+                        <p id="halt-text" class="text-[#e3d9c6]"></p>
+                        <form id="key-fix-form" class="hidden mt-3 flex flex-col sm:flex-row gap-2">
+                            <label for="key-fix-input" class="sr-only">새 API 키</label>
+                            <input type="password" id="key-fix-input" autocomplete="off" spellcheck="false" placeholder="새 API 키를 입력하세요" class="flex-1 min-w-0 min-h-[44px] px-3 py-2 bg-black/30 border border-gray-600 rounded-md placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-[#e3d9c6] focus:border-[#e3d9c6]">
+                            <button type="submit" class="min-h-[44px] bg-[#8a6e50] text-white font-semibold py-2 px-4 rounded-md hover:bg-[#765c41] transition-colors">이 키로 다시 시도</button>
+                        </form>
+                    </div>
+                    <div class="flex flex-wrap justify-center items-center gap-3 sm:gap-4 mt-6">
+                        <button id="download-all-button" class="min-h-[44px] bg-green-700 text-white font-semibold py-2 px-5 rounded-md shadow-md hover:bg-green-800 transition-colors disabled:bg-[#3b3836] disabled:text-[#c9c0b2] disabled:shadow-none disabled:cursor-not-allowed" disabled>모두 저장하기</button>
+                        <button id="retry-all-button" class="hidden min-h-[44px] bg-[#8a6e50] text-white font-semibold py-2 px-5 rounded-md shadow-md hover:bg-[#765c41] transition-colors">실패한 그림 다시 시도</button>
+                        <button id="reset-button" class="min-h-[44px] bg-gray-700/80 text-white font-semibold py-2 px-5 rounded-md shadow-md hover:bg-gray-600 transition-colors">새로 시작하기</button>
                     </div>
                 </div>
                 <div id="results-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-8">
@@ -167,11 +208,15 @@
     </div>
  
     <!-- Image Modal -->
-    <div id="image-modal" class="modal fixed inset-0 bg-black/80 items-center justify-center z-50">
-        <div class="relative bg-black/50 p-2 sm:p-4 rounded-lg shadow-2xl max-w-[90vw] max-h-[90vh]">
-            <img id="modal-image" src="" alt="확대된 이미지" class="max-w-full max-h-[85vh] object-contain rounded-md">
-            <button id="modal-close-button" class="absolute -top-4 -right-4 sm:top-2 sm:right-2 text-white bg-black/60 rounded-full p-1 hover:bg-white/20 transition-colors" aria-label="Close">
-                <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+    <div id="image-modal" class="modal fixed inset-0 bg-black/80 items-center justify-center z-50" role="dialog" aria-modal="true" aria-labelledby="modal-title" aria-hidden="true">
+        <div class="relative bg-black/50 p-2 sm:p-4 rounded-lg shadow-2xl max-w-[90vw] max-h-[90vh] flex flex-col">
+            <img id="modal-image" src="" alt="" class="max-w-full max-h-[calc(90vh-5rem)] object-contain rounded-md">
+            <div class="flex items-center justify-between gap-3 pt-2 sm:pt-3">
+                <h2 id="modal-title" class="text-sm sm:text-base font-semibold text-gray-200 truncate">크게 보기</h2>
+                <button id="modal-download-button" type="button" class="shrink-0 min-h-[44px] bg-gray-700/80 text-white text-sm font-semibold py-2 px-4 rounded-md hover:bg-gray-600 transition-colors">저장하기</button>
+            </div>
+            <button id="modal-close-button" type="button" class="absolute -top-4 -right-4 sm:top-2 sm:right-2 text-white bg-black/70 rounded-full p-2.5 hover:bg-white/20 transition-colors" aria-label="닫기">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
             </button>
         </div>
     </div>
@@ -213,6 +258,17 @@ document.addEventListener('DOMContentLoaded', () => {
     const generationCountSlider = document.getElementById('generation-count-slider');
     const generationCountValue = document.getElementById('generation-count-value');
     const progressStatus = document.getElementById('progress-status');
+    const pageRoot = document.getElementById('page');
+    const photoNotice = document.getElementById('photo-notice');
+    const generateHint = document.getElementById('generate-hint');
+    const resultsHeading = document.getElementById('results-heading');
+    const retryAllButton = document.getElementById('retry-all-button');
+    const haltNotice = document.getElementById('halt-notice');
+    const haltText = document.getElementById('halt-text');
+    const keyFixForm = document.getElementById('key-fix-form');
+    const keyFixInput = document.getElementById('key-fix-input');
+    const modalTitle = document.getElementById('modal-title');
+    const modalDownloadButton = document.getElementById('modal-download-button');
 
     // --- CONSTANTS ---
     const PHOTO_STYLES = [
@@ -246,14 +302,25 @@ document.addEventListener('DOMContentLoaded', () => {
         noImage: 'AI가 그림을 돌려주지 않았어요. 다시 시도해주세요.',
         unknown: '알 수 없는 오류가 생겼어요. 다시 시도해주세요.'
     };
+    // 다시 보내도 같은 결과가 나오는 오류: 확인되면 남은 대기열을 멈춤
+    const HALT_KINDS = ['key', 'auth', 'forbidden', 'region', 'quota'];
+    const KEY_KINDS = ['key', 'auth', 'forbidden'];
+    const HALTED_TEXT = {
+        key: 'API 키 문제로 보내지 않았어요. 키를 고친 뒤 다시 시도해주세요.',
+        region: '현재 지역에서 쓸 수 없어 보내지 않았어요.',
+        quota: 'API 사용 한도를 다 써서 보내지 않았어요. 한도가 풀린 뒤 다시 시도해주세요.'
+    };
+    let haltInfo = null; // { kind, count } — 이번 실행에서 대기열을 멈춘 이유
 
     // --- INITIALIZATION ---
     PHOTO_STYLES.forEach((style, index) => {
         const div = document.createElement('div');
         div.className = 'flex items-center';
         div.innerHTML = `
-            <input id="style-${index}" type="checkbox" value="${index}" checked class="h-4 w-4 rounded border-gray-600 bg-gray-700 text-[#8a6e50] focus:ring-[#a18666] focus:ring-offset-gray-800">
-            <label for="style-${index}" class="ml-3 block text-sm font-medium text-gray-300">${style.name}</label>
+            <label for="style-${index}" class="flex items-center gap-3 w-full min-h-[44px] cursor-pointer text-sm font-medium text-gray-300">
+                <input id="style-${index}" type="checkbox" value="${index}" checked class="h-5 w-5 shrink-0 rounded accent-[#8a6e50] cursor-pointer">
+                <span>${style.name}</span>
+            </label>
         `;
         styleCheckboxesContainer.appendChild(div);
     });
@@ -270,34 +337,44 @@ document.addEventListener('DOMContentLoaded', () => {
         errorMessageDiv.classList.add('hidden');
     };
     const updateGenerateButtonState = () => {
-        const selectedStyles = Array.from(styleCheckboxes).filter(cb => cb.checked);
-        generateButton.disabled = isGenerating || !apiKey || !originalImage || selectedStyles.length === 0;
+        const selectedCount = Array.from(styleCheckboxes).filter(cb => cb.checked).length;
+        generateButton.disabled = isGenerating || !apiKey || !originalImage || selectedCount === 0;
+        // 버튼을 누를 수 없을 때는 이유를, 누를 수 있을 때는 만들 장수를 알려줌
+        const missing = [];
+        if (!originalImage) missing.push('사진을 올리세요');
+        if (!apiKey) missing.push('API 키를 입력하세요');
+        if (selectedCount === 0) missing.push('그림체를 하나 이상 고르세요');
+        generateHint.textContent = missing.length ? missing.join(' · ') : `그림 ${selectedCount * generationCount}장을 만들어요.`;
     };
     const sanitizeFilename = (name) => name.replace(/[\/\\:*?"<>|\s]+/g, '_');
     const extFromMime = (mime) => ({ 'image/jpeg': 'jpg', 'image/jpg': 'jpg', 'image/webp': 'webp' })[mime] || 'png';
 
+    const SPINNER_SVG = `<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="animate-spin text-gray-400" aria-hidden="true"><path d="M21 12a9 9 0 1 1-6.219-8.56"></path></svg>`;
+    const loadingText = (image) => image.started ? '그리는 중…' : '차례를 기다리는 중';
     const CARD_CLASS = "bg-black/20 rounded-md shadow-lg transition-all duration-300 ease-in-out hover:shadow-2xl hover:shadow-black/50 hover:-translate-y-2 group border border-gray-800 flex flex-col";
+    // data-focus: 카드가 바뀔 때 포커스를 이어받을 요소
     const createCard = (image, index) => {
         const card = document.createElement('div');
         card.className = CARD_CLASS;
 
         const imageContainerContent =
-            image.status === 'completed' ? `<img src="${image.src}" alt="${image.name}" class="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105">` :
-            image.status === 'failed' ? `<div class="text-red-400 p-4 text-center"><p>생성 실패</p><p class="error-reason text-xs text-red-300/80 mt-1 break-keep"></p><button data-index="${index}" class="retry-button mt-3 bg-gray-700/80 text-white text-sm font-semibold py-1 px-4 rounded-md hover:bg-gray-600 transition-colors">다시 시도</button></div>` :
-            `<div class="w-full h-full flex items-center justify-center"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="animate-spin text-gray-500"><path d="M21 12a9 9 0 1 1-6.219-8.56"></path></svg></div>`;
+            image.status === 'completed' ? `<button type="button" data-index="${index}" data-focus class="view-button block w-full h-full cursor-zoom-in" aria-label="${image.name} 크게 보기"><img src="${image.src}" alt="" class="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"></button>` :
+            image.status === 'failed' ? `<div class="text-red-400 p-4 text-center"><p>생성 실패</p><p class="error-reason text-xs text-red-300 mt-1 break-keep"></p><button type="button" data-index="${index}" data-focus class="retry-button mt-3 min-h-[44px] bg-gray-700 text-white text-sm font-semibold py-2 px-5 rounded-md hover:bg-gray-600 transition-colors" aria-label="${image.name} 다시 시도">다시 시도</button></div>` :
+            `<div class="w-full h-full flex flex-col items-center justify-center gap-2" tabindex="-1" data-focus>${SPINNER_SVG}<p class="load-text text-sm text-gray-400">${loadingText(image)}</p></div>`;
 
         card.innerHTML = `
-            <div class="w-full bg-black rounded-t-md flex items-center justify-center overflow-hidden ${image.status === 'completed' ? 'cursor-pointer' : ''}" data-index="${index}" style="aspect-ratio: 13/10;">
+            <div class="w-full bg-black rounded-t-md flex items-center justify-center overflow-hidden" style="aspect-ratio: 13/10;">
                 ${imageContainerContent}
             </div>
             <div class="p-3 flex-grow flex flex-col justify-between">
                 <h3 class="font-semibold text-center text-md text-gray-300 mb-3">${image.name}</h3>
                 <button 
+                    type="button"
                     data-index="${index}"
-                    class="w-full bg-gray-700/80 text-white font-semibold py-2 px-4 rounded-md shadow-md hover:bg-gray-600 transition-colors disabled:bg-gray-800 disabled:text-gray-500 disabled:cursor-not-allowed flex items-center justify-center gap-2 download-button"
-                    ${image.status !== 'completed' ? 'disabled' : ''}
+                    class="w-full min-h-[44px] bg-gray-700/80 text-white font-semibold py-2 px-4 rounded-md shadow-md hover:bg-gray-600 transition-colors disabled:bg-[#33302e] disabled:text-[#b3aa9c] disabled:shadow-none disabled:cursor-not-allowed flex items-center justify-center gap-2 download-button"
+                    ${image.status !== 'completed' ? 'disabled' : `aria-label="${image.name} 저장하기"`}
                 >
-                    <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4 4m0 0l-4-4m4 4V4"></path></svg>
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4 4m0 0l-4-4m4 4V4"></path></svg>
                     <span>저장하기</span>
                 </button>
             </div>
@@ -310,10 +387,27 @@ document.addEventListener('DOMContentLoaded', () => {
         resultsGrid.innerHTML = '';
         generatedImages.forEach((image, index) => resultsGrid.appendChild(createCard(image, index)));
     };
-    // 완료된 카드 하나만 바꿔 끼움 (18장 전체를 다시 그리지 않음)
+    // 바뀐 카드 하나만 바꿔 끼움 (18장 전체를 다시 그리지 않음). 포커스가 그 카드에 있었으면 새 카드로 옮김
     const updateCard = (index) => {
         const old = resultsGrid.children[index];
-        if (old) old.replaceWith(createCard(generatedImages[index], index));
+        if (!old) return;
+        const hadFocus = old.contains(document.activeElement);
+        const card = createCard(generatedImages[index], index);
+        old.replaceWith(card);
+        if (hadFocus) card.querySelector('[data-focus]')?.focus();
+    };
+    const focusCard = (index) => resultsGrid.children[index]?.querySelector('[data-focus]')?.focus();
+    const renderHaltNotice = () => {
+        if (!haltInfo) {
+            haltNotice.classList.add('hidden');
+            haltText.textContent = '';
+            keyFixForm.classList.add('hidden');
+            return;
+        }
+        const { kind, count } = haltInfo;
+        haltText.textContent = ERROR_TEXT[kind] + (count ? ` 남은 ${count}장은 보내지 않고 멈췄어요.` : '');
+        keyFixForm.classList.toggle('hidden', !KEY_KINDS.includes(kind));
+        haltNotice.classList.remove('hidden');
     };
     const updateProgress = () => {
         const total = generatedImages.length;
@@ -327,9 +421,11 @@ document.addEventListener('DOMContentLoaded', () => {
         } else {
             const reasons = [...new Set(generatedImages.filter(img => img.status === 'failed').map(img => img.error))];
             progressStatus.textContent = `${total}장 중 ${done}장 완료` + (failed ? ` · ${failed}장 실패` : '') +
-                (failed && reasons.length === 1 ? ` — ${reasons[0]}` : '');
+                (failed && reasons.length === 1 && !haltInfo ? ` — ${reasons[0]}` : '');
         }
         downloadAllButton.disabled = isGenerating || done === 0;
+        retryAllButton.classList.toggle('hidden', failed === 0);
+        retryAllButton.textContent = `실패한 그림 다시 시도 (${failed}장)`;
         updateGenerateButtonState();
     };
 
@@ -347,10 +443,16 @@ document.addEventListener('DOMContentLoaded', () => {
         img.src = src;
     });
 
+    const hidePhotoNotice = () => {
+        photoNotice.textContent = '';
+        photoNotice.classList.add('hidden');
+    };
+
     const handleImageChange = async (e) => {
         const file = e.target.files[0];
         if (!file) return;
         clearError();
+        hidePhotoNotice();
         imageUploadInput.value = ''; // 같은 파일을 다시 골라도 change 이벤트가 오도록
         if (file.type && !file.type.startsWith('image/')) {
             showError('사진(이미지) 파일만 올릴 수 있어요. JPG나 PNG 사진을 선택해주세요.');
@@ -386,7 +488,9 @@ document.addEventListener('DOMContentLoaded', () => {
         uploadLabel.textContent = '다른 사진 선택';
         optionsSection.classList.remove('hidden');
         if (longSide < MIN_SIDE) {
-            showError('사진이 너무 작아요. 이대로도 만들 수 있지만, 더 크고 선명한 사진일수록 결과가 좋아요.');
+            // 막는 오류가 아니라 안내라서 빨간 오류 상자 대신 사진 아래에 보여줌
+            photoNotice.textContent = '사진이 조금 작아요. 이대로도 만들 수 있지만, 더 크고 선명한 사진일수록 결과가 좋아요.';
+            photoNotice.classList.remove('hidden');
         }
         updateGenerateButtonState();
     };
@@ -396,8 +500,11 @@ document.addEventListener('DOMContentLoaded', () => {
     const apiError = (kind, message) => Object.assign(new Error(message || ERROR_TEXT[kind] || ERROR_TEXT.unknown), { kind });
     const parseJSON = (text) => { try { return JSON.parse(text); } catch { return null; } };
     const sleep = (ms, signal) => new Promise((resolve, reject) => {
-        const timer = setTimeout(resolve, ms);
-        signal.addEventListener('abort', () => { clearTimeout(timer); reject(apiError('abort')); }, { once: true });
+        const onAbort = () => { clearTimeout(timer); reject(apiError('abort')); };
+        // 기다림이 끝나면 abort 리스너도 떼어냄 (재시도마다 리스너가 쌓이지 않게)
+        const timer = setTimeout(() => { signal.removeEventListener('abort', onAbort); resolve(); }, ms);
+        if (signal.aborted) { onAbort(); return; }
+        signal.addEventListener('abort', onAbort, { once: true });
     });
     // 429 중에서 기다려도 풀리지 않는 한도 소진(일일 한도·한도 0 등)인지 판단
     const isQuotaExhausted = (error) => {
@@ -508,8 +615,29 @@ document.addEventListener('DOMContentLoaded', () => {
             const job = queue.shift();
             if (job.run !== runId) continue;
             activeJobs++;
+            markStarted(job.index);
             runJob(job).finally(() => { activeJobs--; pumpQueue(); });
         }
+    };
+    // 대기 중이던 카드가 실제로 요청을 보내기 시작하면 문구만 바꿈 (포커스 유지)
+    const markStarted = (index) => {
+        const image = generatedImages[index];
+        if (!image) return;
+        image.started = true;
+        const text = resultsGrid.children[index]?.querySelector('.load-text');
+        if (text) text.textContent = loadingText(image);
+    };
+    // 키 오류·한도 소진이 확인되면 아직 보내지 않은 요청은 보내지 않고 이유를 표시 (다시 시도 가능)
+    const haltQueue = (kind) => {
+        const pending = queue.filter(job => job.run === runId);
+        queue = queue.filter(job => job.run !== runId);
+        const reason = HALTED_TEXT[KEY_KINDS.includes(kind) ? 'key' : kind];
+        pending.forEach(({ index }) => {
+            Object.assign(generatedImages[index], { status: 'failed', src: null, error: reason, started: false });
+            updateCard(index);
+        });
+        haltInfo = { kind, count: (haltInfo?.count || 0) + pending.length };
+        renderHaltNotice();
     };
     const runJob = async ({ index, run }) => {
         const image = generatedImages[index];
@@ -522,13 +650,14 @@ document.addEventListener('DOMContentLoaded', () => {
         } catch (err) {
             if (err.kind === 'abort') return;
             console.warn('이미지 생성 실패:', image.name, err.kind || err.message);
-            update = { status: 'failed', src: null, error: err.kind ? err.message : ERROR_TEXT.unknown };
+            update = { status: 'failed', src: null, error: err.kind ? err.message : ERROR_TEXT.unknown, kind: err.kind };
         } finally {
             controllers.delete(controller);
         }
         if (run !== runId) return; // 초기화되었거나 새로 시작된 실행의 결과는 버림
         Object.assign(image, update);
         updateCard(index);
+        if (update.status === 'failed' && HALT_KINDS.includes(update.kind)) haltQueue(update.kind);
         updateProgress();
     };
 
@@ -544,6 +673,8 @@ document.addEventListener('DOMContentLoaded', () => {
 
         abortAll();
         runId++;
+        haltInfo = null;
+        renderHaltNotice();
         clearError();
         uploadSection.classList.add('hidden');
 
@@ -558,20 +689,38 @@ document.addEventListener('DOMContentLoaded', () => {
             }
         });
 
-        generatedImages = tasks.map(task => ({ name: task.name, prompt: task.prompt, status: 'loading', src: null, error: null }));
+        generatedImages = tasks.map(task => ({ name: task.name, prompt: task.prompt, status: 'loading', src: null, error: null, started: false }));
         renderResultsGrid();
         resultsSection.classList.remove('hidden');
         updateProgress();
+        resultsHeading.focus(); // 누른 버튼이 사라지므로 포커스를 결과 제목으로
         generatedImages.forEach((_, index) => enqueue(index));
     };
 
     const handleRetry = (index) => {
         const image = generatedImages[index];
-        if (!image || image.status !== 'failed' || !originalImage) return;
-        Object.assign(image, { status: 'loading', src: null, error: null });
-        updateCard(index);
+        if (!image || image.status !== 'failed' || !originalImage) return false;
+        if (haltInfo) { haltInfo = null; renderHaltNotice(); }
+        Object.assign(image, { status: 'loading', src: null, error: null, started: false });
+        updateCard(index); // 다시 시도 버튼에 있던 포커스는 새 카드로 넘어감
         updateProgress();
         enqueue(index);
+        return true;
+    };
+    const handleRetryAll = () => {
+        const failed = generatedImages.map((img, i) => img.status === 'failed' ? i : -1).filter(i => i >= 0);
+        const hadFocus = retryAllButton.contains(document.activeElement) || keyFixForm.contains(document.activeElement);
+        failed.forEach(handleRetry);
+        if (hadFocus && failed.length) focusCard(failed[0]);
+    };
+    const handleKeyFix = (e) => {
+        e.preventDefault();
+        const newKey = keyFixInput.value.trim();
+        if (!newKey) { keyFixInput.focus(); return; }
+        apiKey = newKey;
+        apiKeyInput.value = newKey; // 처음 화면의 입력칸과 맞춤 (어디에도 저장하지 않음)
+        keyFixInput.value = '';
+        handleRetryAll();
     };
 
     const handleDownload = (image) => {
@@ -628,6 +777,10 @@ document.addEventListener('DOMContentLoaded', () => {
         imagePlaceholder.classList.remove('hidden');
         imagePreviewContainer.classList.add('hidden');
         uploadLabel.textContent = '사진 선택하기';
+        hidePhotoNotice();
+        haltInfo = null;
+        renderHaltNotice();
+        keyFixInput.value = '';
         
         resultsSection.classList.add('hidden');
         uploadSection.classList.remove('hidden');
@@ -635,17 +788,18 @@ document.addEventListener('DOMContentLoaded', () => {
         
         styleCheckboxes.forEach(cb => cb.checked = true);
         generationCountSlider.value = 1;
-        generationCountValue.textContent = '1';
         generationCount = 1;
+        updateCountLabel();
 
         clearError();
         updateGenerateButtonState();
+        imageUploadInput.focus({ preventScroll: true });
     };
 
     // --- EVENT LISTENERS ---
     imageUploadInput.addEventListener('change', handleImageChange);
     apiKeyInput.addEventListener('input', (e) => {
-        apiKey = e.target.value;
+        apiKey = e.target.value.trim(); // 붙여넣을 때 딸려온 공백·줄바꿈 제거
         clearError();
         updateGenerateButtonState();
     });
@@ -654,14 +808,21 @@ document.addEventListener('DOMContentLoaded', () => {
         checkbox.addEventListener('change', updateGenerateButtonState);
     });
 
+    const updateCountLabel = () => {
+        generationCountValue.textContent = `${generationCount}장`;
+        generationCountSlider.setAttribute('aria-valuetext', `그림체마다 ${generationCount}장`);
+    };
     generationCountSlider.addEventListener('input', (e) => {
         generationCount = parseInt(e.target.value, 10);
-        generationCountValue.textContent = generationCount;
+        updateCountLabel();
+        updateGenerateButtonState();
     });
 
     generateButton.addEventListener('click', handleGenerateClick);
     resetButton.addEventListener('click', handleReset);
     downloadAllButton.addEventListener('click', handleDownloadAll);
+    retryAllButton.addEventListener('click', handleRetryAll);
+    keyFixForm.addEventListener('submit', handleKeyFix);
 
     resultsGrid.addEventListener('click', (e) => {
         const target = e.target;
@@ -680,26 +841,57 @@ document.addEventListener('DOMContentLoaded', () => {
             return;
         }
 
-        const imageContainer = target.closest('[data-index]');
-        if (imageContainer) {
-             const index = imageContainer.dataset.index;
-             const image = generatedImages[index];
-             if (image && image.status === 'completed') {
-                 modalImage.src = image.src;
-                 imageModal.classList.add('show');
-             }
+        const viewBtn = target.closest('.view-button');
+        if (viewBtn) openModal(Number(viewBtn.dataset.index), viewBtn);
+    });
+
+    // --- 확대 보기 창: 열리면 창 안에서만 포커스가 돌고, 닫으면 연 자리로 돌아감 ---
+    let modalIndex = -1;
+    let modalOpener = null;
+    const isModalOpen = () => imageModal.classList.contains('show');
+    const openModal = (index, opener) => {
+        const image = generatedImages[index];
+        if (!image || image.status !== 'completed') return;
+        modalIndex = index;
+        modalOpener = opener;
+        modalImage.src = image.src;
+        modalImage.alt = `${image.name} 결과 그림`;
+        modalTitle.textContent = image.name;
+        imageModal.classList.add('show');
+        imageModal.setAttribute('aria-hidden', 'false');
+        pageRoot.inert = true;
+        document.body.style.overflow = 'hidden';
+        modalCloseButton.focus();
+    };
+    const closeModal = () => {
+        if (!isModalOpen()) return;
+        imageModal.classList.remove('show');
+        imageModal.setAttribute('aria-hidden', 'true');
+        pageRoot.inert = false;
+        document.body.style.overflow = '';
+        const target = modalOpener && document.contains(modalOpener) ? modalOpener : resultsGrid.children[modalIndex]?.querySelector('[data-focus]');
+        target?.focus();
+        modalOpener = null;
+    };
+
+    modalCloseButton.addEventListener('click', closeModal);
+    modalDownloadButton.addEventListener('click', () => handleDownload(generatedImages[modalIndex]));
+    imageModal.addEventListener('click', (e) => {
+        if (e.target === imageModal) closeModal();
+    });
+    document.addEventListener('keydown', (e) => {
+        if (!isModalOpen()) return;
+        if (e.key === 'Escape') { closeModal(); return; }
+        if (e.key === 'Tab') {
+            const focusables = [modalDownloadButton, modalCloseButton];
+            const i = focusables.indexOf(document.activeElement);
+            const next = e.shiftKey ? (i <= 0 ? focusables.length - 1 : i - 1) : (i + 1) % focusables.length;
+            e.preventDefault();
+            focusables[next].focus();
         }
     });
 
-    modalCloseButton.addEventListener('click', () => imageModal.classList.remove('show'));
-    imageModal.addEventListener('click', (e) => {
-        if (e.target === imageModal) {
-            imageModal.classList.remove('show');
-        }
-    });
-    document.addEventListener('keydown', (e) => {
-        if (e.key === 'Escape') imageModal.classList.remove('show');
-    });
+    updateGenerateButtonState();
 });
 </script>
 
